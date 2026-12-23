@@ -307,15 +307,23 @@ const CreateBatchModal = ({ onClose, onSubmit }) => {
                       const langCourses = courses.filter(
                         (c) => c.language?.toLowerCase().trim() === formData.language?.toLowerCase().trim()
                       );
+                      const typesAndPrograms = langCourses.flatMap((c) => [c.type, c.program]).filter(Boolean);
+                      // Standardize type categories into clean list
                       const categorySet = new Set();
-                      langCourses.forEach((c) => {
-                        const cName = (c.course_name || '').toLowerCase();
-                        const cProg = (c.program || '').toLowerCase();
-                        const cType = (c.type || '').toLowerCase();
-                        if (cName.includes('-imm-r-') || (cProg.includes('immersion') && !cType.includes('fast') && !cName.includes('-imm-f-'))) {
-                          categorySet.add('Immersion - Regular');
-                        } else if (cName.includes('-id-f-') || ((cProg.includes('diploma') || cProg.includes('international')) && cType.includes('fast'))) {
-                          categorySet.add('ID - FastTrack');
+                      typesAndPrograms.forEach((t) => {
+                        const trimmed = t.trim();
+                        const lower = trimmed.toLowerCase();
+                        if (lower.includes('master a language') || lower === 'master language' || lower.includes('master language')) {
+                          return; // Exclude 'Master a Language' and 'Master Language'
+                        }
+                        if (lower.includes('fast')) {
+                          categorySet.add('Fast Track');
+                        } else if (lower.includes('immersion')) {
+                          categorySet.add('Immersion');
+                        } else if (lower.includes('diploma') || lower.includes('international')) {
+                          categorySet.add('International Diploma');
+                        } else {
+                          categorySet.add(trimmed);
                         }
                       });
                       return Array.from(categorySet).map((cat) => (
@@ -377,11 +385,14 @@ const CreateBatchModal = ({ onClose, onSubmit }) => {
                         const cProg = (c.program || '').toLowerCase();
                         const cName = (c.course_name || '').toLowerCase();
 
-                        if (selType === 'immersion - regular' || selType.includes('immersion')) {
-                          return cName.includes('-imm-r-') || (cProg.includes('immersion') && !cType.includes('fast') && !cName.includes('-imm-f-'));
+                        if (selType.includes('fast')) {
+                          return cType.includes('fast') || cProg.includes('fast') || cName.includes('-f-') || cName.includes('fast');
                         }
-                        if (selType === 'id - fasttrack' || selType.includes('fast')) {
-                          return cName.includes('-id-f-') || ((cProg.includes('diploma') || cProg.includes('international')) && cType.includes('fast'));
+                        if (selType.includes('immersion')) {
+                          return cProg.includes('immersion') || cType.includes('immersion') || cName.includes('-imm-');
+                        }
+                        if (selType.includes('diploma') || selType.includes('international')) {
+                          return cProg.includes('diploma') || cType.includes('diploma') || cName.includes('-id-');
                         }
 
                         return cType === selType || cProg === selType;
